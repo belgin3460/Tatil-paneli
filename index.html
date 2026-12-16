@@ -118,6 +118,13 @@
       background: rgba(12, 13, 18, 0.75);
     }
 
+    .count-badge {
+      margin-left: auto;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
     .main-grid {
       display: grid;
       grid-template-columns: minmax(380px, 1.25fr) minmax(320px, 0.9fr);
@@ -132,6 +139,9 @@
       }
       .side-panel {
         position: static !important;
+      }
+      .count-badge {
+        margin-left: 0;
       }
     }
 
@@ -336,7 +346,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 250px;
+      max-height: 320px;
       overflow-y: auto;
     }
 
@@ -460,6 +470,7 @@
       <option value="priceDesc">Sırala: Toplam Fiyat (Yüksek → Düşük)</option>
       <option value="ratingDesc">Sırala: Google Puanı (Yüksek → Düşük)</option>
     </select>
+    <span class="count-badge" id="resultCount">28 otel listeleniyor</span>
   </div>
 
   <main class="main-grid">
@@ -553,8 +564,8 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "tatil_karsilastirma_oteller_v2";
-      const FAV_KEY = "tatil_karsilastirma_favoriler_v2";
+      const STORAGE_KEY = "tatil_karsilastirma_oteller_v3";
+      const FAV_KEY = "tatil_karsilastirma_favoriler_v3";
 
       const SAMPLE_HOTELS = [
         {
@@ -641,6 +652,397 @@
           beach: "İnce çakıl/kum karışık plaj ve platform/iskele kullanımıyla deniz keyfi sunuluyor.",
           food: "Ege mutfağı dokunuşları ve ana öğün çeşitliliği ortalama üstü ve dengeli bulunuyor.",
           clean: "Oda hijyeni genel olarak olumlu; yoğunluk dönemlerinde ortak tuvaletlerin kontrol sıklığı yorumlanmış."
+        },
+        {
+          id: 6,
+          name: "Maxx Royal Kemer Resort",
+          region: "Kemer",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 74000,
+          room2Price: 92000,
+          googleRating: 4.9,
+          lat: 36.5887,
+          lng: 30.5754,
+          generalReview: "Kemer'de çam ormanı ile koyun birleştiği özel konumda yüksek hizmet kalitesi ve geniş odalarıyla öne çıkıyor.",
+          seaBed: "Kemer koyuna özgü çakıl ve ince taş geçişli, berrak ve hızlı temizlenen su tabanı.",
+          beach: "İki farklı koyda çakıl/kum karışık sahil ve konforlu iskele alanları mevcut.",
+          food: "Zengin açık büfe, pastane ve alakart seçenekleri konusunda misafir yorumları çok güçlü.",
+          clean: "Odalar, iskeleler ve ortak alanlar yüksek standartta ve sürekli bakımlı tutuluyor."
+        },
+        {
+          id: 7,
+          name: "Rixos Sungate",
+          region: "Kemer",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 43000,
+          room2Price: 55000,
+          googleRating: 4.6,
+          lat: 36.5305,
+          lng: 30.5482,
+          generalReview: "Büyük yerleşkesi, havuz çeşitliliği ve çocuk/aile aktiviteleriyle dikkat çekiyor; yoğun günlerde yürüme mesafeleri hesaba katılmalı.",
+          seaBed: "Çakıllı ve kademeli derinleşen kıyı yapısı; su berraklığı genelde yüksek.",
+          beach: "Uzun sahil şeridi çakıllı, iskele ve şezlong kapasitesi geniş.",
+          food: "Çok sayıda restoran seçeneği ve geniş büfe sunuluyor; yoğun saatlerde sıra oluşabiliyor.",
+          clean: "Genel temizlik düzenli; geniş alan nedeniyle bazı uzak noktaların kontrol hızı yorumlanmış."
+        },
+        {
+          id: 8,
+          name: "NG Phaselis Bay",
+          region: "Kemer",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 58000,
+          room2Price: 73000,
+          googleRating: 4.8,
+          lat: 36.5241,
+          lng: 30.5428,
+          generalReview: "Göynük/Phaselis hattında doğa içinde sakin ve özenli atmosfer arayan ailelerden yüksek puan alıyor.",
+          seaBed: "Berrak koy suyunda çakıl zemin hakim; deniz ayakkabısı konforu artırıyor.",
+          beach: "Özel koyda ince çakıl sahil ve huzurlu güneşlenme alanları bulunuyor.",
+          food: "Yemek çeşitliliği ve kalitesi olumlu değerlendiriliyor; sunumlar özenli.",
+          clean: "Odalar ve ortak kullanım alanları temiz ve düzenli bulunuyor."
+        },
+        {
+          id: 9,
+          name: "Ilica Hotel Spa & Wellness Resort",
+          region: "Çeşme",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 45000,
+          room2Price: 57500,
+          googleRating: 4.7,
+          lat: 38.3027,
+          lng: 26.3736,
+          generalReview: "Ilıca Koyu'nda termal su ve kum plaj avantajını bir arada sunan köklü tesislerden biri.",
+          seaBed: "Ilıca'nın ünlü sığ ve kumlu zemininde termal kaynak etkileri de hissedilebiliyor.",
+          beach: "Geniş, beyazımsı ince kum plaj; yürümeye ve çocuklu ailelere oldukça uygun.",
+          food: "Kahvaltı ve akşam yemeği çeşitliliği dengeli; Ege lezzetleri öne çıkıyor.",
+          clean: "Termal alanlar, odalar ve sahil düzeni genel olarak temiz ve bakımlı."
+        },
+        {
+          id: 10,
+          name: "Boyalık Beach Hotel & Spa",
+          region: "Çeşme",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 34500,
+          room2Price: 44500,
+          googleRating: 4.5,
+          lat: 38.2932,
+          lng: 26.3514,
+          generalReview: "Çeşme merkeze yakınlığı ve sahil erişimiyle fiyat/performans açısından sık tercih edilen seçeneklerden.",
+          seaBed: "Kıyıdan itibaren kum ve yer yer hafif çakıl karışımı, genelde sakin deniz.",
+          beach: "Kum ağırlıklı sahil şeridi; rüzgarlı günlerde dalga hareketi görülebiliyor.",
+          food: "Açık büfe menüsü sade ama yeterli bulunuyor; kahvaltı yorumları olumlu.",
+          clean: "Odalar düzenli temizleniyor; yoğun sezonda ortak alan yoğunluğu yaşanabiliyor."
+        },
+        {
+          id: 11,
+          name: "Radisson Blu Resort & Spa Cesme",
+          region: "Çeşme",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 39000,
+          room2Price: 49500,
+          googleRating: 4.4,
+          lat: 38.2991,
+          lng: 26.3649,
+          generalReview: "Ilıca bölgesinde modern çizgisi ve havuz/SPA olanaklarıyla öne çıkıyor; sezon ortasında kalabalık yönetimi öne çıkıyor.",
+          seaBed: "Bölgeye uygun olarak kum ağırlıklı ve kademeli derinleşen taban.",
+          beach: "Kum plaj alanı mevcut; sahil ve havuz çevresi güneşlenmeye uygun.",
+          food: "Yemek çeşitliliği orta-üst düzeyde; bazı misafirler yoğunlukta çeşit yenileme hızına dikkat çekmiş.",
+          clean: "Oda temizliği genel olarak iyi; yoğun saatlerde ortak alan toparlanması değişken olabiliyor."
+        },
+        {
+          id: 12,
+          name: "Voyage Sorgun",
+          region: "Side",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 48500,
+          room2Price: 62000,
+          googleRating: 4.8,
+          lat: 36.7749,
+          lng: 31.4348,
+          generalReview: "Sorgun çamlığı içinde konumlanması, hizmet sürekliliği ve aile dostu yapısıyla çok beğeniliyor.",
+          seaBed: "Kum ve ince çakıl geçişli, kademeli derinleşen düzenli deniz tabanı.",
+          beach: "Çam ağaçlarıyla çevrili kum/ince çakıl sahil ve geniş iskele mevcut.",
+          food: "Geniş büfe, taze ürünler ve ara öğün seçenekleri yüksek memnuniyet alıyor.",
+          clean: "Odalar, restoranlar ve sahil hattı düzenli ve titiz şekilde temizleniyor."
+        },
+        {
+          id: 13,
+          name: "Ali Bey Resort Sorgun",
+          region: "Side",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 42500,
+          room2Price: 54500,
+          googleRating: 4.7,
+          lat: 36.7712,
+          lng: 31.4389,
+          generalReview: "Sakinlik, spor/aktivite alanları ve düzenli işletme anlayışı arayanlar için güçlü alternatiflerden.",
+          seaBed: "Kademeli derinleşen kum/çakıl karışımı zemin; deniz suyu genelde berrak.",
+          beach: "Sahil kum ve çakıl karışık; şezlong yerleşimi düzenli ve ferah.",
+          food: "Yemek kalitesi ve lezzet dengesi olumlu yorumlanıyor; tatlı büfesi beğeniliyor.",
+          clean: "Genel hijyen ve oda bakımı yüksek puan alıyor."
+        },
+        {
+          id: 14,
+          name: "TUI BLUE Sensatori Akra Sorgun",
+          region: "Side",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 45500,
+          room2Price: 58000,
+          googleRating: 4.6,
+          lat: 36.7768,
+          lng: 31.4281,
+          generalReview: "Hem ailelere hem yetişkinlere hitap eden bölümleriyle dengeli bir tatil sunuyor.",
+          seaBed: "Kıyıdan itibaren kum ve ince çakıl geçişli taban yapısı bulunuyor.",
+          beach: "Kum/çakıl plaj ve güneşlenme alanları düzenli tutuluyor.",
+          food: "Menü çeşitliliği ve mutfak kalitesi genel olarak olumlu değerlendiriliyor.",
+          clean: "Odalar ve ortak alanlar temiz ve düzenli."
+        },
+        {
+          id: 15,
+          name: "Gloria Serenity Resort",
+          region: "Belek",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 56000,
+          room2Price: 71000,
+          googleRating: 4.8,
+          lat: 36.8579,
+          lng: 31.0715,
+          generalReview: "Sakinlik, geniş odalar ve kaliteli servis anlayışıyla öne çıkan seçkin tesislerden biri.",
+          seaBed: "Kum ve ince çakıl geçişli, kademeli derinleşen kıyı tabanı.",
+          beach: "Düzenli kum plaj ve nehir/iskele bağlantılı keyifli sahil alanı.",
+          food: "Yemek çeşitliliği ve kalitesi üst seviyede; misafir geri dönüşleri olumlu.",
+          clean: "Hijyen standardı yüksek; odalar ve ortak alanlar özenli."
+        },
+        {
+          id: 16,
+          name: "Titanic Mardan Palace",
+          region: "Lara",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 51000,
+          room2Price: 65000,
+          googleRating: 4.6,
+          lat: 36.8542,
+          lng: 30.8849,
+          generalReview: "Görkemli mimarisi, büyük havuz alanı ve kapsamlı her şey dahil konseptiyle biliniyor.",
+          seaBed: "Lara sahiline özgü, kayalıksız ve kum ağırlıklı taban yapısı.",
+          beach: "Kum plaj alanı ve geniş güneşlenme terasları mevcut.",
+          food: "Açık büfe ve restoran çeşitliliği oldukça geniş; yoğun saatlerde hareketli.",
+          clean: "Genel temizlik düzenli; büyük alan nedeniyle yoğunlukta anlık yoğunluk görülebiliyor."
+        },
+        {
+          id: 17,
+          name: "Delphin Imperial Lara",
+          region: "Lara",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 47500,
+          room2Price: 60500,
+          googleRating: 4.7,
+          lat: 36.8529,
+          lng: 30.8692,
+          generalReview: "Aileler arasında sadık misafir kitlesine sahip; yemek bolluğu ve eğlence imkanlarıyla öne çıkıyor.",
+          seaBed: "Kum ağırlıklı ve kademeli derinleşen sahil tabanı.",
+          beach: "Kum plaj ve düzenli şezlong yerleşimi bulunuyor.",
+          food: "Çok çeşitli büfe ve ikram seçenekleri misafirlerce sıkça övülüyor.",
+          clean: "Odalar ve ortak alanlar düzenli temizleniyor."
+        },
+        {
+          id: 18,
+          name: "Concorde De Luxe Resort",
+          region: "Lara",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 38500,
+          room2Price: 49000,
+          googleRating: 4.5,
+          lat: 36.8535,
+          lng: 30.8764,
+          generalReview: "Lara bölgesinde ulaşım kolaylığı ve aile olanaklarıyla tercih edilen dengeli bir seçenek.",
+          seaBed: "Genel olarak kum tabanlı, kıyı şeridi düzenli.",
+          beach: "Kum plaj ve iskele kullanımı mevcut; sezonda kalabalık olabiliyor.",
+          food: "Yemek çeşitliliği tatmin edici; ana öğünlerde seçenek bol.",
+          clean: "Oda temizliği genel olarak olumlu değerlendiriliyor."
+        },
+        {
+          id: 19,
+          name: "Lujo Hotel Bodrum",
+          region: "Bodrum",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 78000,
+          room2Price: 98000,
+          googleRating: 4.8,
+          lat: 37.1476,
+          lng: 27.6012,
+          generalReview: "Güvercinlik koyunda modern tasarım, özel koy ve yüksek hizmet beklentisine hitap eden lüks tesis.",
+          seaBed: "Koy içi berrak su; kum/çakıl karışımı ve iskele erişimi bulunuyor.",
+          beach: "Özel koy plajı ve iskeleler; sakin ve şık bir atmosfer sunuluyor.",
+          food: "Mutfak kalitesi ve sunumları konusunda çok olumlu yorumlar alıyor.",
+          clean: "Bakım ve temizlik standartları yüksek tutuluyor."
+        },
+        {
+          id: 20,
+          name: "Caresse, a Luxury Collection Resort & Spa",
+          region: "Bodrum",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 54000,
+          room2Price: 69000,
+          googleRating: 4.6,
+          lat: 37.0241,
+          lng: 27.3928,
+          generalReview: "Bodrum merkez/Bitez hattında manzarası, plajı ve SPA olanaklarıyla dikkat çekiyor.",
+          seaBed: "Koy yapısında çakıl ve yer yer kum karışımlı berrak deniz.",
+          beach: "Özel plaj ve güneşlenme alanı; yaz aylarında hareketli olabiliyor.",
+          food: "Kahvaltı ve restoran lezzetleri olumlu yorumlanıyor.",
+          clean: "Odalar ve ortak alanlar düzenli ve temiz."
+        },
+        {
+          id: 21,
+          name: "La Blanche Island Bodrum",
+          region: "Bodrum",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 37500,
+          room2Price: 48000,
+          googleRating: 4.4,
+          lat: 37.1498,
+          lng: 27.5884,
+          generalReview: "Yarımada/koy konumu ve havuz alanlarıyla yaz tatili için tercih edilen tesislerden.",
+          seaBed: "Koy içi çakıl/taşlık geçişli zemin; deniz ayakkabısı faydalı.",
+          beach: "Koy sahili ve iskele alanları mevcut; rüzgar durumuna göre değişebiliyor.",
+          food: "Açık büfe seçenekleri yeterli bulunuyor; yoğun sezonda sıra oluşabiliyor.",
+          clean: "Temizlik genel olarak orta-üst düzeyde değerlendiriliyor."
+        },
+        {
+          id: 22,
+          name: "Hillside Beach Club",
+          region: "Fethiye",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 64000,
+          room2Price: 81000,
+          googleRating: 4.8,
+          lat: 36.6479,
+          lng: 29.0865,
+          generalReview: "Kalemya Koyu'nda doğayla iç içe atmosferi, sessiz plajı ve hizmet kalitesiyle öne çıkıyor.",
+          seaBed: "Koy içi berrak su; çakıl ve kum karışık doğal taban.",
+          beach: "Çam ağaçları arasında koy plajı; sakinlik arayanlar için özel koy seçeneği var.",
+          food: "Yemek çeşitliliği ve kalitesi yüksek; farklı damak tatlarına hitap ediyor.",
+          clean: "Odalar ve koy çevresi özenli ve temiz tutuluyor."
+        },
+        {
+          id: 23,
+          name: "Jiva Beach Resort",
+          region: "Fethiye",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 35500,
+          room2Price: 45500,
+          googleRating: 4.5,
+          lat: 36.6524,
+          lng: 29.1187,
+          generalReview: "Çalış plajı hattında aile dostu atmosferi ve geniş havuz/bahçe alanlarıyla tercih ediliyor.",
+          seaBed: "Çalış hattına özgü çakıl ve kum karışımlı, dalgalı günlerde hareketlenebilen deniz.",
+          beach: "Sahil çakıl/kum karışık; şezlong ve gölgelik alanlar mevcut.",
+          food: "Açık büfe ve ara ikramlar genel olarak olumlu puan alıyor.",
+          clean: "Odalar ve ortak alanlar düzenli temizleniyor."
+        },
+        {
+          id: 24,
+          name: "Liberty Signa",
+          region: "Fethiye",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 43500,
+          room2Price: 55500,
+          googleRating: 4.7,
+          lat: 36.6501,
+          lng: 29.1123,
+          generalReview: "Fethiye hattında modern olanakları ve ailelere uygun yapısıyla öne çıkan tesislerden.",
+          seaBed: "Çakıl ve kum karışımlı kıyı yapısı; deniz suyu genelde temiz.",
+          beach: "Sahil ve havuz çevresi düzenli; ailelerin rahat edebileceği alanlar sunuluyor.",
+          food: "Menü dengesi ve yemek lezzeti misafirlerce olumlu değerlendiriliyor.",
+          clean: "Hijyen ve oda düzeni genel olarak başarılı bulunuyor."
+        },
+        {
+          id: 25,
+          name: "Granada Luxury Belek",
+          region: "Belek",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 40500,
+          room2Price: 51500,
+          googleRating: 4.5,
+          lat: 36.8618,
+          lng: 31.0524,
+          generalReview: "Hareketli atmosferi, aquapark/havuz olanakları ve eğlence programlarıyla öne çıkıyor.",
+          seaBed: "Kum ağırlıklı kıyı tabanı; servis/transfer ile sahile erişim sağlanıyor.",
+          beach: "Kum plaj alanı bulunuyor; yoğun sezonda kalabalık olabiliyor.",
+          food: "Açık büfe çeşitliliği geniş; yoğun saatlerde hareketli bir ortam var.",
+          clean: "Genel temizlik düzenli; yoğunluk dönemlerinde hız değişkenlik gösterebiliyor."
+        },
+        {
+          id: 26,
+          name: "Rubi Platinum Spa Resort & Suites",
+          region: "Alanya",
+          stars: 5,
+          platform: "Etstur",
+          room1Price: 36500,
+          room2Price: 46500,
+          googleRating: 4.6,
+          lat: 36.6094,
+          lng: 31.7798,
+          generalReview: "Avsallar/İncekum hattında manzaralı terasları ve SPA imkanlarıyla dikkat çekiyor.",
+          seaBed: "Bölgede yer yer kayalık/plaka veya çakıl görülebiliyor; iskele ve koy girişleri kullanılıyor.",
+          beach: "İncekum/Avsallar hattında sahil ve iskele alanları mevcut.",
+          food: "Yemek çeşitliliği ve sunumları genel olarak olumlu yorum alıyor.",
+          clean: "Odalar ve ortak alanlar temiz ve düzenli bulunuyor."
+        },
+        {
+          id: 27,
+          name: "Eftalia Marin Resort",
+          region: "Alanya",
+          stars: 5,
+          platform: "Tatilbudur",
+          room1Price: 33500,
+          room2Price: 43000,
+          googleRating: 4.4,
+          lat: 36.6182,
+          lng: 31.7563,
+          generalReview: "Özellikle çocuklu aileler ve aquapark/sahil aktivitesi arayanlar için bütçe dostu seçeneklerden.",
+          seaBed: "Alanya/Türkler sahilinde çakıl ve yer yer kayalık zemin bulunabiliyor; dikkatli giriş önerilir.",
+          beach: "Sahil hattı hareketli ve kalabalık; iskele ve şezlong alanları geniş.",
+          food: "Açık büfe ve atıştırmalık seçenekleri yoğun; yüksek sezonda sıra beklenmeli.",
+          clean: "Oda temizliği yapılıyor; yüksek misafir sayısına bağlı olarak ortak alanlar yoğun olabiliyor."
+        },
+        {
+          id: 28,
+          name: "Gold Island Hotel",
+          region: "Alanya",
+          stars: 4,
+          platform: "Etstur",
+          room1Price: 29500,
+          room2Price: 38000,
+          googleRating: 4.3,
+          lat: 36.6147,
+          lng: 31.7689,
+          generalReview: "Yarımada/koy konumu ve uygun fiyat bandıyla ekonomik tatil arayanlara hitap ediyor.",
+          seaBed: "Koy/yarımada çevresinde çakıl ve kaya geçişleri görülebiliyor.",
+          beach: "Küçük koy/iskele alanları mevcut; deniz ayakkabısı önerilir.",
+          food: "Fiyat seviyesine göre makul çeşitlilikte açık büfe sunuluyor.",
+          clean: "Temel temizlik standartları karşılanıyor; tesis yaşı bazı alanlarda hissedilebiliyor."
         }
       ];
 
@@ -775,6 +1177,10 @@
       function renderSidePanel(filtered) {
         const focusEl = document.getElementById("focusCard");
         const quickEl = document.getElementById("quickList");
+        const countEl = document.getElementById("resultCount");
+        if (countEl) {
+          countEl.textContent = `${filtered.length} otel listeleniyor`;
+        }
         if (!focusEl || !quickEl) return;
 
         const activeHotel = filtered.find(h => h.id === selectedId) || filtered[0] || null;
@@ -928,7 +1334,7 @@
           saveFavs();
           populateRegions();
           renderHotels();
-          showToast("Örnek otel listesi sıfırlandı ve yüklendi.");
+          showToast("28 otellik geniş liste yüklendi.");
         });
 
         ["searchInput", "regionSelect", "platformSelect", "sortSelect"].forEach(id => {
