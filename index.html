@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tatil Karşılaştırma & Otel Analiz Paneli</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230284c7'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white'%3E%E2%98%85%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #050507;
-      --surface: rgba(18, 19, 26, 0.88);
-      --surface-2: rgba(27, 29, 39, 0.9);
+      --surface: rgba(18, 19, 26, 0.9);
+      --surface-2: rgba(27, 29, 39, 0.92);
       --border: rgba(255, 255, 255, 0.1);
       --text: #f3f4f6;
       --muted: #9ca3af;
@@ -17,7 +18,6 @@
       --star5: #ff3b30;
       --star4: #f59e0b;
       --fav: #f43f5e;
-      --ok: #22c55e;
     }
 
     * {
@@ -41,7 +41,7 @@
       top: 0;
       z-index: 40;
       backdrop-filter: blur(14px);
-      background: rgba(7, 8, 12, 0.85);
+      background: rgba(7, 8, 12, 0.88);
       border-bottom: 1px solid var(--border);
       padding: 14px 20px;
       display: flex;
@@ -116,7 +116,7 @@
       gap: 10px;
       align-items: center;
       border-bottom: 1px solid var(--border);
-      background: rgba(12, 13, 18, 0.7);
+      background: rgba(12, 13, 18, 0.75);
     }
 
     .main-grid {
@@ -418,7 +418,7 @@
     <aside class="map-panel">
       <div class="map-header">
         <span id="mapStatus">Harita: Uydu + Yer/Yol Görünümü</span>
-        <button onclick="toggleMapLayer()">Sokak Haritasına Geç</button>
+        <button id="mapToggleBtn" onclick="toggleMapLayer()">Sokak Haritasına Geç</button>
       </div>
       <div id="map"></div>
     </aside>
@@ -590,16 +590,384 @@
       }
     ];
 
-    let hotels = [];
+    let hotels = [...SAMPLE_HOTELS];
     let favorites = [];
     let selectedId = null;
     let onlyFavorites = false;
     let isSatellite = true;
-    let map, baseLayer, labelsLayer, markersGroup;
+    let map = null;
+    let baseLayer = null;
+    let labelsLayer = null;
+    let markersGroup = null;
+
+    function safeGetStorage(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        // Tarayıcı gizlilik/izleme koruması depolamayı engellerse sessizce geç
+      }
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
+      if (!el) return;
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function loadHotels() {
+      try {
+        const raw = safeGetStorage(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) hotels = parsed;
+        }
+      } catch {
+        hotels = [...SAMPLE_HOTELS];
+      }
+
+      try {
+        const favRaw = safeGetStorage(FAV_KEY);
+        if (favRaw) {
+          const parsedFav = JSON.parse(favRaw);
+          if (Array.isArray(parsedFav)) favorites = parsedFav;
+        }
+      } catch {
+        favorites = [];
+      }
+    }
+
+    function saveHotels() {
+      safeSetStorage(STORAGE_KEY, JSON.stringify(hotels));
+    }
+
+    function saveFavorites() {
+      safeSetStorage(FAV_KEY, JSON.stringify(favorites));
+      updateFavCounter();
+    }
+
+    function updateFavCounter() {
+      const btn = document.getElementById("favFilterBtn");
+      if (!btn) return;
+      btn.textContent = `Favorilerim (${favorites.length})`;
+      btn.classList.toggle("active", onlyFavorites);
+    }
+
+    function toggleFavFilter() {
+      onlyFavorites = !onlyFavorites;
+      updateFavCounter();
+      renderAll();
+    }
+
+    function toggleFavorite(id, ev) {
+      if (ev) ev.stopPropagation();
+      const idx = favorites.indexOf(id);
+      if (idx > -1) {
+        favorites.splice(idx, 1);
+        showToast("Favorilerden çıkarıldı.");
+      } else {
+        favorites.push(id);
+        showToast("Favorilere eklendi.");
+      }
+      saveFavorites();
+      renderAll();
+    }
+
+    function resetSampleData() {
+      hotels = [...SAMPLE_HOTELS];
+      favorites = [];
+      onlyFavorites = false;
+      selectedId = null;
+      document.getElementById("searchInput").value = "";
+      document.getElementById("regionSelect").value = "ALL";
+      document.getElementById("platformSelect").value = "ALL";
+      saveHotels();
+      saveFavorites();
+      populateRegions();
+      renderAll();
+      showToast("Örnek otel listesi geri yüklendi.");
+    }
+
+    function populateRegions() {
+      const select = document.getElementById("regionSelect");
+      if (!select) return;
+      const current = select.value;
+      const regions = [...new Set(hotels.map(h => (h.region || "").trim()).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, "tr")
+      );
+      select.innerHTML = `<option value="ALL">Bölge: Tümü</option>` +
+        regions.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+      if ([...select.options].some(o => o.value === current)) {
+        select.value = current;
+      }
+    }
+
+    function onRegionChange() {
+      renderAll();
+      const region = document.getElementById("regionSelect").value;
+      if (region !== "ALL" && map) {
+        const list = getFilteredHotels().filter(h => typeof h.lat === "number" && typeof h.lng === "number");
+        if (list.length > 0) {
+          const bounds = L.latLngBounds(list.map(h => [h.lat, h.lng]));
+          map.fitBounds(bounds.pad(0.25));
+        }
+      }
+    }
+
+    function initMap() {
+      if (typeof L === "undefined") return;
+      try {
+        map = L.map("map", { zoomControl: true }).setView([36.8, 30.8], 7);
+        markersGroup = L.layerGroup().addTo(map);
+        setMapLayer(true);
+      } catch {
+        map = null;
+      }
+    }
+
+    function setMapLayer(satellite) {
+      if (!map) return;
+      isSatellite = satellite;
+      if (baseLayer) map.removeLayer(baseLayer);
+      if (labelsLayer) map.removeLayer(labelsLayer);
+
+      const statusEl = document.getElementById("mapStatus");
+      const toggleBtn = document.getElementById("mapToggleBtn");
+
+      if (isSatellite) {
+        baseLayer = L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 18, attribution: "Esri" }
+        ).addTo(map);
+        labelsLayer = L.tileLayer(
+          "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 18 }
+        ).addTo(map);
+        if (statusEl) statusEl.textContent = "Harita: Uydu + Yer/Yol Görünümü";
+        if (toggleBtn) toggleBtn.textContent = "Sokak Haritasına Geç";
+      } else {
+        baseLayer = L.tileLayer(
+          "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+          { maxZoom: 19, attribution: "OpenStreetMap" }
+        ).addTo(map);
+        if (statusEl) statusEl.textContent = "Harita: Sokak Görünümü";
+        if (toggleBtn) toggleBtn.textContent = "Uydu Görünümüne Geç";
+      }
+    }
+
+    function toggleMapLayer() {
+      setMapLayer(!isSatellite);
+    }
+
+    function formatTL(num) {
+      return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(num) + " TL";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getFilteredHotels() {
+      const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+      const region = document.getElementById("regionSelect")?.value || "ALL";
+      const platform = document.getElementById("platformSelect")?.value || "ALL";
+      const sort = document.getElementById("sortSelect")?.value || "priceAsc";
+
+      let list = hotels.filter(h => {
+        if (onlyFavorites && !favorites.includes(h.id)) return false;
+        if (region !== "ALL" && h.region !== region) return false;
+        if (platform !== "ALL" && h.platform !== platform) return false;
+        if (q) {
+          const hay = `${h.name} ${h.region} ${h.platform}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        const totalA = (Number(a.room1Price) || 0) + (Number(a.room2Price) || 0);
+        const totalB = (Number(b.room1Price) || 0) + (Number(b.room2Price) || 0);
+        if (sort === "priceAsc") return totalA - totalB;
+        if (sort === "priceDesc") return totalB - totalA;
+        if (sort === "ratingDesc") return (Number(b.googleRating) || 0) - (Number(a.googleRating) || 0);
+        return 0;
+      });
+
+      return list;
+    }
+
+    function selectHotel(id, zoomToMap = true) {
+      selectedId = id;
+      renderAll();
+      const h = hotels.find(x => x.id === id);
+      if (h && zoomToMap && map) {
+        map.setView([h.lat, h.lng], 15, { animate: true });
+      }
+    }
+
+    function renderAll() {
+      const listEl = document.getElementById("hotelList");
+      const filtered = getFilteredHotels();
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="hotel-card">Filtrelere uygun otel bulunamadı. Filtreleri temizlemek veya yeni otel eklemek için üst menüyü kullanabilirsiniz.</div>`;
+      } else {
+        listEl.innerHTML = filtered.map(h => {
+          const r1 = Number(h.room1Price) || 0;
+          const r2 = Number(h.room2Price) || 0;
+          const total = r1 + r2;
+          const isFav = favorites.includes(h.id);
+          const isSelected = selectedId === h.id;
+          const starClass = h.stars === 5 ? "star-5" : h.stars === 4 ? "star-4" : "";
+          const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name + " " + h.region)}`;
+
+          return `
+            <article class="hotel-card ${isSelected ? "selected" : ""}" onclick="selectHotel(${h.id}, true)">
+              <div class="card-top">
+                <div>
+                  <div class="hotel-name ${starClass}">${escapeHtml(h.name)}</div>
+                  <div class="meta-line">
+                    <span class="badge">${"★".repeat(h.stars)} (${h.stars}★)</span>
+                    <span class="badge">${escapeHtml(h.region)}</span>
+                    <span class="badge">${escapeHtml(h.platform)}</span>
+                    <span class="badge">Google ★ ${Number(h.googleRating).toFixed(1)}</span>
+                  </div>
+                </div>
+                <div class="price-box">
+                  <div class="total-price">${formatTL(total)}</div>
+                  <div class="room-breakdown">2'li: ${formatTL(r1)} + 3'lü: ${formatTL(r2)}</div>
+                </div>
+              </div>
+
+              <div class="general-review">
+                <strong>Google Yorum Özeti:</strong> ${escapeHtml(h.generalReview)}
+              </div>
+
+              <div class="criteria-grid">
+                <div class="criterion">
+                  <strong>Denizin Altı</strong>
+                  ${escapeHtml(h.seaBed)}
+                </div>
+                <div class="criterion">
+                  <strong>Plaj (Kum Durumu)</strong>
+                  ${escapeHtml(h.beach)}
+                </div>
+                <div class="criterion">
+                  <strong>Yemekler</strong>
+                  ${escapeHtml(h.food)}
+                </div>
+                <div class="criterion">
+                  <strong>Temizlik</strong>
+                  ${escapeHtml(h.clean)}
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <button class="fav-btn ${isFav ? "is-fav" : ""}" onclick="toggleFavorite(${h.id}, event)">
+                  ${isFav ? "♥ Favoride" : "♡ Favoriye At"}
+                </button>
+                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">
+                  Google Haritalar'da Aç ↗
+                </a>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      renderMarkers(filtered);
+    }
+
+    function renderMarkers(list) {
+      if (!markersGroup || typeof L === "undefined") return;
+      markersGroup.clearLayers();
+
+      list.forEach(h => {
+        if (typeof h.lat !== "number" || typeof h.lng !== "number") return;
+        const pinColor = h.stars === 5 ? "#ff3b30" : h.stars === 4 ? "#f59e0b" : "#38bdf8";
+        const marker = L.circleMarker([h.lat, h.lng], {
+          radius: selectedId === h.id ? 11 : 8,
+          fillColor: pinColor,
+          color: "#ffffff",
+          weight: selectedId === h.id ? 3 : 1.5,
+          opacity: 1,
+          fillOpacity: 0.92
+        });
+
+        const total = (Number(h.room1Price) || 0) + (Number(h.room2Price) || 0);
+        marker.bindPopup(`
+          <div style="color:#111; font-size:13px;">
+            <strong style="color:${h.stars === 5 ? "#dc2626" : "#111"};">${escapeHtml(h.name)}</strong> (${h.stars}★)<br/>
+            <span>${escapeHtml(h.region)} · ${escapeHtml(h.platform)}</span><br/>
+            <strong>Toplam: ${formatTL(total)}</strong> · Google: ${Number(h.googleRating).toFixed(1)}
+          </div>
+        `);
+
+        marker.on("click", () => {
+          selectedId = h.id;
+          renderAll();
+        });
+
+        marker.addTo(markersGroup);
+      });
+    }
+
+    function openModal() {
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function saveNewHotel() {
+      const name = document.getElementById("fName").value.trim();
+      const region = document.getElementById("fRegion").value.trim() || "Diğer";
+      const stars = Number(document.getElementById("fStars").value) || 5;
+      const platform = document.getElementById("fPlatform").value;
+      const room1Price = Number(document.getElementById("fRoom1").value) || 0;
+      const room2Price = Number(document.getElementById("fRoom2").value) || 0;
+      const googleRating = Number(document.getElementById("fRating").value) || 4.5;
+      const coordsRaw = document.getElementById("fCoords").value.trim();
+
+      if (!name) {
+        showToast("Lütfen otel adını girin.");
+        return;
+      }
+
+      let lat = 36.65;
+      let lng = 30.56;
+      if (coordsRaw.includes(",")) {
+        const parts = coordsRaw.split(",").map(s => parseFloat(s.trim()));
+        if (!Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+          lat = parts[0];
+          lng = parts[1];
+        }
+      }
+
+      const newHotel = {
+        id: Date.now(),
+        name,
+        region,
+        stars,
+        platform,
+        room1Price,
+        room2Price,
+        googleRating,
+        lat,
+        lng,
+        generalReview: document.getElementById("
